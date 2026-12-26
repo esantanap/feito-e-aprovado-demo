@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feito e Aprovado — Protótipo Celular (Entrevistas)</title>
+  <meta property="og:title" content="Feito e Aprovado — Protótipo Interativo" />
+  <meta property="og:description" content="Veja como funciona o selo verificado, Cartão de Chegada para portaria e Modo Presença Segura no celular." />
+  <meta property="og:type" content="website" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --content: #f1f5f9;
+      --card: #ffffff;
+      --sidebar: #f8fafc;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --placeholder: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --accent: #0ea5e9;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --content: #111827;
+        --card: #162032;
+        --sidebar: #0f172a;
+        --border: #263449;
+        --card-border: #263449;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --placeholder: #64748b;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1e293b;
+        --secondary-foreground: #f1f5f9;
+        --accent: #38bdf8;
+        --link: #60a5fa;
+        --success: #22c55e;
+        --warning: #f59e0b;
+        --error: #ef4444;
+      }
+    }
+  </style>
+  <style>
+    .tint-primary {
+      background-color: color-mix(in srgb, var(--primary) 12%, transparent);
+      border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+    }
+    .tint-success {
+      background-color: color-mix(in srgb, var(--success) 13%, transparent);
+      border-color: color-mix(in srgb, var(--success) 32%, transparent);
+    }
+    .tint-warning {
+      background-color: color-mix(in srgb, var(--warning) 14%, transparent);
+      border-color: color-mix(in srgb, var(--warning) 32%, transparent);
+    }
+    .tint-error {
+      background-color: color-mix(in srgb, var(--error) 12%, transparent);
+      border-color: color-mix(in srgb, var(--error) 34%, transparent);
+    }
+    .wa-banner {
+      background-color: color-mix(in srgb, var(--success) 16%, var(--card));
+      border-color: color-mix(in srgb, var(--success) 45%, transparent);
+      animation: slideDown 0.28s ease-out;
+    }
+    .screen-fade {
+      animation: fadeUp 0.2s ease-out;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="min-h-screen flex flex-col items-center justify-start sm:py-5 sm:px-4">
+
+    <!-- Minimal Interview Switcher (Client vs Provider) -->
+    <div class="w-full max-w-[410px] px-3 pt-3 pb-2 sm:px-0 sm:pt-0 sm:pb-3 flex items-center justify-between gap-2">
+      <div class="inline-flex p-1 rounded-xl bg-[var(--card)] border border-[var(--border)] gap-1">
+        <button id="mode-client" onclick="setMode('client')" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all">
+          👤 Sou Cliente
+        </button>
+        <button id="mode-provider" onclick="setMode('provider')" class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all">
+          🔧 Sou Prestador
+        </button>
+      </div>
+      <button onclick="resetAll()" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer hover:opacity-90">
+        Reiniciar
+      </button>
+    </div>
+
+    <!-- Phone Frame (Full width on mobile, clean smartphone shell on desktop) -->
+    <main class="w-full max-w-[410px] bg-[var(--card)] sm:border sm:border-[var(--border)] sm:rounded-[28px] sm:shadow-lg overflow-hidden flex flex-col relative">
+
+      <!-- App Top Bar -->
+      <header class="px-4 py-3 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-lg tint-success border flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-[var(--success)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </div>
+          <span class="text-sm font-bold tracking-tight truncate">Feito e Aprovado</span>
+        </div>
+
+        <!-- Simple Step Dots -->
+        <div id="step-dots" class="flex items-center gap-1.5"></div>
+      </header>
+
+      <!-- Realistic WhatsApp Notification Toast (Drops in when Trusted Contact / Portaria gets a message) -->
+      <div id="wa-toast-slot" class="px-3 pt-2 empty:hidden"></div>
+
+      <!-- Screen Body -->
+      <div id="screen-body" class="p-4 space-y-4 screen-fade"></div>
+
+      <!-- Sticky Bottom Action Bar -->
+      <div id="screen-footer" class="p-4 pt-3 border-t border-[var(--border)] bg-[var(--card)] space-y-2"></div>
+    </main>
+
+    <!-- Subtle hint only on desktop -->
+    <p class="hidden sm:block text-xs text-[var(--muted-foreground)] mt-3 text-center max-w-[410px]">
+      Visualização no formato real de celular • Troque no topo entre <strong>Cliente</strong> e <strong>Prestador</strong> conforme quem você entrevistar.
+    </p>
+  </div>
+
+  <!-- Clean Bottom Sheet: How Silent Emergency Code Works -->
+  <div id="sos-sheet" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" style="background-color: color-mix(in srgb, var(--background) 75%, transparent); backdrop-filter: blur(4px);">
+    <div class="w-full max-w-[410px] bg-[var(--card)] border border-[var(--border)] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl screen-fade">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span class="text-xs font-bold text-[var(--error)] uppercase">Segurança Discreta</span>
+          <h3 class="text-base font-bold mt-0.5">Como funciona o Código de Socorro</h3>
+        </div>
+        <button onclick="closeSosSheet()" class="text-xs px-2.5 py-1 rounded-lg bg-[var(--content)] border border-[var(--border)] cursor-pointer">Fechar</button>
+      </div>
+
+      <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+        Além do seu código normal (<strong>4821</strong> na entrada / <strong>7359</strong> na saída), você tem um <strong>Código de Socorro (9174)</strong>.
+      </p>
+
+      <div class="space-y-2.5 text-xs">
+        <div class="rounded-xl tint-success border p-3 space-y-1">
+          <div class="font-bold text-[var(--success)]">1. Na tela do prestador: nada muda</div>
+          <p class="text-[var(--muted-foreground)]">Se você precisar passar o código <strong>9174</strong> sob pressão, aparece <em>"Código confirmado ✓"</em> normalmente — sem som e sem alerta, para não colocar você em risco.</p>
+        </div>
+
+        <div class="rounded-xl tint-error border p-3 space-y-1">
+          <div class="font-bold text-[var(--error)]">2. No WhatsApp da sua Pessoa de Confiança</div>
+          <p class="text-[var(--muted-foreground)]">Em segundos chega um alerta urgente para <strong>Patrícia (Irmã)</strong> com a <strong>foto verificada, CPF, placa, endereço e horário</strong>, pedindo para tentar contato ou acionar a portaria / 190.</p>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-3 text-xs text-[var(--muted-foreground)]">
+        ⚠️ <strong>Importante:</strong> é um apoio rápido para sua rede de confiança — em emergência imediata, ligue sempre para o <strong>190</strong> ou <strong>180</strong>.
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="testSilentSosToast()" class="py-2.5 rounded-xl tint-error border text-xs font-bold text-[var(--error)] cursor-pointer">
+          Simular alerta agora
+        </button>
+        <button onclick="closeSosSheet()" class="py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+          Entendi ✓
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL = () => ({
+      mode: 'client', // 'client' | 'provider'
+      clientStep: 1,  // 1..5
+      providerStep: 1, // 1..3
+      safeMode: true,
+      trustedPerson: 'Patrícia (Irmã)',
+      pixSignal: true,
+      portariaSent: false,
+      rating: 5,
+      priceOk: true,
+      hireAgain: true,
+      reviewSent: false,
+      // Provider flow states
+      proQuoteSent: false,
+      proOnWay: false,
+      proArrivalOk: false,
+      proFinishOk: false,
+      toast: null // { title, body, kind: 'wa' | 'sos' }
+    });
+
+    let st = INITIAL();
+
+    function setMode(mode) {
+      st.mode = mode;
+      st.toast = null;
+      render();
+    }
+
+    function resetAll() {
+      const m = st.mode;
+      st = INITIAL();
+      st.mode = m;
+      render();
+    }
+
+    function showToast(title, body, kind = 'wa') {
+      st.toast = { title, body, kind };
+      renderToast();
+    }
+
+    function dismissToast() {
+      st.toast = null;
+      renderToast();
+    }
+
+    function openSosSheet() {
+      document.getElementById('sos-sheet').classList.remove('hidden');
+    }
+
+    function closeSosSheet() {
+      document.getElementById('sos-sheet').classList.add('hidden');
+    }
+
+    function testSilentSosToast() {
+      closeSosSheet();
+      showToast(
+        `🚨 WhatsApp + SMS enviado para ${st.trustedPerson}`,
+        'ALERTA DE SOCORRO: Mariana acionou o código 9174 com Carlos Eduardo (CPF ***.482.***-91, Fiorino FAP-4E29) no Apto 82B. Tela do prestador segue normal.',
+        'sos'
+      );
+    }
+
+    // ---- Client Navigation ----
+    function goClient(step) {
+      st.clientStep = step;
+      st.toast = null;
+      if (step === 4 && st.safeMode) {
+        st.toast = {
+          kind: 'wa',
+          title: `💬 WhatsApp automático → ${st.trustedPerson}`,
+          body: '🛡️ Mariana confirmou a chegada de Carlos Eduardo (foto e CPF verificados) às 14:12. Avisaremos na saída.'
+        };
+      }
+      if (step === 5 && st.safeMode) {
+        st.toast = {
+          kind: 'wa',
+          title: `💬 WhatsApp automático → ${st.trustedPerson}`,
+          body: '✅ Mariana aprovou o fim do serviço e confirmou a saída segura de Carlos às 15:34.'
+        };
+      }
+      render();
+    }
+
+    function sendPortaria() {
+      st.portariaSent = true;
+      showToast(
+        '💬 WhatsApp enviado para a Portaria',
+        '🏢 Autorizado: Carlos Eduardo Mendes • CPF ***.482.***-91 • Fiorino Branca (FAP-4E29) • Apto 82B • Vem sozinho.',
+        'wa'
+      );
+      renderBody();
+    }
+
+    function submitReview() {
+      st.reviewSent = true;
+      st.toast = null;
+      render();
+    }
+
+    // ---- Provider Navigation ----
+    function goProvider(step) {
+      st.providerStep = step;
+      st.toast = null;
+      render();
+    }
+
+    function proSendQuote() {
+      st.proQuoteSent = true;
+      showToast(
+        '💬 Enviado no WhatsApp da Mariana',
+        'Orçamento R$ 340 + seu Selo Feito e Aprovado ✓ (4,9 ★ • 34 serviços). Mariana já aceitou!',
+        'wa'
+      );
+      render();
+    }
+
+    function proAction(which) {
+      if (which === 'way') {
+        st.proOnWay = true;
+        showToast(
+          '🚗 Aviso enviado para Mariana',
+          'Ela recebeu seu Cartão de Chegada com sua foto verificada e previsão de 12 minutos.',
+          'wa'
+        );
+      } else if (which === 'arrive') {
+        st.proArrivalOk = true;
+        showToast(
+          '✓ Código 4821 validado na porta',
+          'Chegada registrada às 14:12 (Pontual ✓). Seu índice de pontualidade foi atualizado!',
+          'wa'
+        );
+      } else if (which === 'finish') {
+        st.proFinishOk = true;
+        showToast(
+          '✓ Serviço Feito e Aprovado (7359)',
+          'Garantia de 90 dias emitida e link de avaliação de 15s enviado para a cliente!',
+          'wa'
+        );
+      }
+      render();
+    }
+
+    // ---- Avatar SVG ----
+    function avatarSVG(size = 'w-14 h-14') {
+      return `
+        <div class="${size} rounded-2xl tint-primary border flex items-center justify-center shrink-0 relative overflow-hidden">
+          <svg viewBox="0 0 64 64" class="w-full h-full">
+            <circle cx="32" cy="24" r="12" fill="currentColor" class="text-[var(--primary)]" opacity="0.88"></circle>
+            <path d="M12 56c2-11 10-16 20-16s18 5 20 16" fill="currentColor" class="text-[var(--primary)]" opacity="0.65"></path>
+          </svg>
+          <span class="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-[var(--success)] flex items-center justify-center border border-[var(--card)]">
+            <svg class="w-2.5 h-2.5 text-[var(--primary-foreground)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+            </svg>
+          </span>
+        </div>
+      `;
+    }
+
+    // ---- Render Toast ----
+    function renderToast() {
+      const slot = document.getElementById('wa-toast-slot');
+      if (!st.toast) {
+        slot.innerHTML = '';
+        return;
+      }
+      const cls = st.toast.kind === 'sos' ? 'tint-error border-2' : 'wa-banner border';
+      const titleCls = st.toast.kind === 'sos' ? 'text-[var(--error)]' : 'text-[var(--success)]';
+      slot.innerHTML = `
+        <div class="rounded-2xl p-3 text-xs space-y-1 relative ${cls}">
+          <div class="flex items-start justify-between gap-2">
+            <div class="font-bold ${titleCls}">${st.toast.title}</div>
+            <button onclick="dismissToast()" class="text-xs text-[var(--muted-foreground)] px-1 cursor-pointer">✕</button>
+          </div>
+          <p class="leading-relaxed text-[var(--foreground)]">${st.toast.body}</p>
+        </div>
+      `;
+    }
+
+    // ---- Render Step Dots ----
+    function renderHeader() {
+      const btnC = document.getElementById('mode-client');
+      const btnP = document.getElementById('mode-provider');
+      const activeCls = 'bg-[var(--primary)] text-[var(--primary-foreground)]';
+      const idleCls = 'text-[var(--muted-foreground)] bg-transparent';
+
+      btnC.className = `px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${st.mode === 'client' ? activeCls : idleCls}`;
+      btnP.className = `px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${st.mode === 'provider' ? activeCls : idleCls}`;
+
+      const total = st.mode === 'client' ? 5 : 3;
+      const current = st.mode === 'client' ? st.clientStep : st.providerStep;
+      const dots = document.getElementById('step-dots');
+
+      dots.innerHTML = Array.from({ length: total }, (_, i) => {
+        const n = i + 1;
+        const clickFn = st.mode === 'client' ? `goClient(${n})` : `goProvider(${n})`;
+        const cls = n === current
+          ? 'w-5 h-2 rounded-full bg-[var(--primary)]'
+          : n < current
+          ? 'w-2 h-2 rounded-full bg-[var(--success)]'
+          : 'w-2 h-2 rounded-full bg-[var(--border)]';
+        return `<button aria-label="Etapa ${n}" onclick="${clickFn}" class="${cls} cursor-pointer transition-all"></button>`;
+      }).join('');
+    }
+
+    // ---- Render Client Screens ----
+    function renderClientBody() {
+      if (st.clientStep === 1) {
+        return {
+          body: `
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Passo 1 de 5 • Quem você vai contratar</div>
+
+            <!-- Main Seal Card -->
+            <div class="rounded-2xl border tint-success p-4 space-y-3.5">
+              <div class="flex items-center gap-3">
+                ${avatarSVG('w-14 h-14')}
+                <div class="min-w-0">
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--success)] text-[var(--primary-foreground)]">Feito e Aprovado ✓</span>
+                  <h1 class="text-base font-extrabold mt-1 leading-tight">Carlos Eduardo Mendes</h1>
+                  <p class="text-xs text-[var(--muted-foreground)]">Ar-condicionado • Pinheiros, SP</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
+                  <div class="text-base font-extrabold">4,9 ★</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">${st.reviewSent ? '35' : '34'} serviços</div>
+                </div>
+                <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
+                  <div class="text-base font-extrabold text-[var(--success)]">97%</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Pontual</div>
+                </div>
+                <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5">
+                  <div class="text-base font-extrabold text-[var(--primary)]">100%</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Resolvido</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Simple Human Trust Checks -->
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-2 text-xs">
+              <div class="font-bold">Por que confiar neste perfil?</div>
+              <div class="space-y-1.5 text-[var(--foreground)]">
+                <div>✓ <strong>Documento e vídeo verificados</strong> pela plataforma</div>
+                <div>✓ <strong>CPF bate com a conta Pix</strong> (sem conta laranja)</div>
+                <div>✓ <strong>Só quem contratou avalia</strong> (código na porta e na saída)</div>
+              </div>
+            </div>
+
+            <!-- 1 Real Neighbor Review -->
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-1.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-bold">Renata S. • Pinheiros</span>
+                <span class="font-bold text-[var(--warning)]">★★★★★</span>
+              </div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">
+                "Chegou no horário certinho, foto bateu na portaria e cobrou exatamente o orçamento combinado."
+              </p>
+              <span class="inline-block px-2 py-0.5 rounded-full tint-success border text-[var(--success)] font-medium">✓ Pagamento Verificado</span>
+            </div>
+          `,
+          footer: `
+            <button onclick="goClient(2)" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer hover:opacity-95">
+              Ver orçamento de Carlos (R$ 340) →
+            </button>
+          `
+        };
+      }
+
+      if (st.clientStep === 2) {
+        return {
+          body: `
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Passo 2 de 5 • Orçamento & Segurança</div>
+
+            <div>
+              <h1 class="text-lg font-extrabold">Limpeza + recarga Split 12.000 BTUs</h1>
+              <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Preço fechado • Sem surpresa na hora</p>
+            </div>
+
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--content)] p-4 space-y-2.5 text-xs">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Valor total fechado</span>
+                <span class="text-base font-extrabold text-[var(--primary)]">R$ 340,00</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Quando</span>
+                <span class="font-semibold">Hoje • entre 14h00 e 14h30</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Quem vem</span>
+                <span class="font-semibold">Só o Carlos (sem ajudante)</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Garantia registrada</span>
+                <span class="font-semibold text-[var(--success)]">90 dias garantidos</span>
+              </div>
+            </div>
+
+            <!-- Modo Presença Segura (Clean & Warm) -->
+            <div class="rounded-2xl border p-4 space-y-3 ${st.safeMode ? 'tint-primary' : 'bg-[var(--content)] border-[var(--border)]'}">
+              <div class="flex items-start justify-between gap-3">
+                <div class="space-y-0.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm font-bold">🛡️ Avisar alguém de confiança</span>
+                    <span class="text-xs px-2 py-0.5 rounded-full tint-success border text-[var(--success)] font-semibold">Grátis</span>
+                  </div>
+                  <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                    Mandamos WhatsApp automático quando o técnico <strong>chegar</strong> e quando <strong>sair</strong>.
+                  </p>
+                </div>
+                <input type="checkbox" ${st.safeMode ? 'checked' : ''} onchange="st.safeMode = this.checked; render();" class="w-5 h-5 mt-0.5 accent-[var(--primary)] cursor-pointer shrink-0" />
+              </div>
+
+              ${st.safeMode ? `
+                <label class="block text-xs space-y-1">
+                  <span class="text-[var(--muted-foreground)] font-medium">Quem você quer avisar?</span>
+                  <input type="text" value="${st.trustedPerson}" oninput="st.trustedPerson = this.value" class="w-full px-3 py-2 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-semibold" />
+                </label>
+              ` : ''}
+            </div>
+
+            <label class="flex items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--content)] p-3 text-xs cursor-pointer">
+              <input type="checkbox" ${st.pixSignal ? 'checked' : ''} onchange="st.pixSignal = this.checked; render();" class="w-4 h-4 accent-[var(--primary)] shrink-0" />
+              <span>Pagar sinal de <strong>R$ 80 no Pix</strong> agora (garante o horário e carimba <em>Pagamento Verificado</em>)</span>
+            </label>
+          `,
+          footer: `
+            <button onclick="goClient(3)" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer hover:opacity-95">
+              Aceitar orçamento →
+            </button>
+            <button onclick="goClient(1)" class="w-full py-2 text-xs text-[var(--muted-foreground)] cursor-pointer">← Voltar ao perfil</button>
+          `
+        };
+      }
+
+      if (st.clientStep === 3) {
+        return {
+          body: `
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Passo 3 de 5 • Técnico a caminho</div>
+
+            <!-- Live En-route Pill -->
+            <div class="rounded-2xl tint-success border p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-extrabold text-[var(--success)]">🚗 Carlos está a caminho</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Chegada prevista em ~12 minutos</div>
+              </div>
+              <span class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-[var(--card)] border border-[var(--border)]">14:01</span>
+            </div>
+
+            <!-- Arrival Identity Card -->
+            <div class="rounded-2xl border-2 border-[var(--border)] bg-[var(--content)] p-4 space-y-3">
+              <div class="text-xs font-bold uppercase text-[var(--primary)]">Confira quem vai bater na sua porta</div>
+              <div class="flex items-center gap-3">
+                ${avatarSVG('w-16 h-16')}
+                <div class="text-xs space-y-1">
+                  <div class="text-sm font-extrabold">Carlos Eduardo Mendes</div>
+                  <div>CPF final <span class="font-mono font-bold">***-91</span> • Identidade confirmada</div>
+                  <div>🚗 <strong>Fiorino Branca • Placa FAP-4E29</strong></div>
+                  <div class="text-[var(--success)] font-semibold">✓ Vem sozinho (sem ajudante)</div>
+                </div>
+              </div>
+
+              <button onclick="sendPortaria()" class="w-full py-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] text-xs font-bold cursor-pointer hover:opacity-90">
+                ${st.portariaSent ? '✓ Foto enviada para a portaria' : '🏢 Enviar foto e dados para a portaria (WhatsApp)'}
+              </button>
+            </div>
+
+            <!-- Arrival PIN -->
+            <div class="rounded-2xl tint-primary border p-4 text-center space-y-1">
+              <div class="text-xs font-semibold text-[var(--muted-foreground)]">Seu código de chegada (só seu)</div>
+              <div class="text-3xl font-mono font-extrabold tracking-[0.25em] text-[var(--primary)]">4821</div>
+              <p class="text-xs text-[var(--muted-foreground)]">Só fale esse código depois de ver o rosto dele na porta.</p>
+            </div>
+          `,
+          footer: `
+            <button onclick="goClient(4)" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer hover:opacity-95">
+              Carlos chegou! Confirmar entrada (4821) →
+            </button>
+            <button onclick="goClient(2)" class="w-full py-2 text-xs text-[var(--muted-foreground)] cursor-pointer">← Voltar ao orçamento</button>
+          `
+        };
+      }
+
+      if (st.clientStep === 4) {
+        return {
+          body: `
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Passo 4 de 5 • Serviço em andamento</div>
+
+            <div class="rounded-2xl tint-success border p-4 space-y-1.5">
+              <div class="text-sm font-extrabold text-[var(--success)]">✓ Chegada confirmada às 14:12</div>
+              <p class="text-xs text-[var(--foreground)]">
+                Carlos chegou <strong>pontual</strong> (janela 14h00–14h30).
+                ${st.safeMode ? `<strong>${st.trustedPerson}</strong> já foi avisada no WhatsApp.` : ''}
+              </p>
+            </div>
+
+            <!-- Final Approval Code -->
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--content)] p-4 text-center space-y-1.5">
+              <div class="text-xs font-bold uppercase text-[var(--primary)]">Código "Feito e Aprovado" (saída)</div>
+              <div class="text-3xl font-mono font-extrabold tracking-[0.25em]">7359</div>
+              <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Quando ele terminar e você conferir tudo, informe esse código. Ele libera sua <strong>garantia de 90 dias</strong> e avisa sua família da saída.
+              </p>
+            </div>
+
+            <!-- Discreet Safety Card -->
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--content)] p-3.5 flex items-center justify-between gap-3">
+              <div class="text-xs space-y-0.5">
+                <div class="font-bold">🛡️ Código de Socorro silencioso</div>
+                <p class="text-[var(--muted-foreground)]">Se sentir qualquer desconforto ou pressão, use <strong>9174</strong>.</p>
+              </div>
+              <button onclick="openSosSheet()" class="px-3 py-2 rounded-xl tint-error border text-xs font-bold text-[var(--error)] shrink-0 cursor-pointer">
+                Ver como funciona
+              </button>
+            </div>
+          `,
+          footer: `
+            <button onclick="goClient(5)" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer hover:opacity-95">
+              Serviço pronto! Passar código 7359 →
+            </button>
+            <button onclick="goClient(3)" class="w-full py-2 text-xs text-[var(--muted-foreground)] cursor-pointer">← Voltar à chegada</button>
+          `
+        };
+      }
+
+      // Step 5: Guarantee + 10-second Review
+      if (!st.reviewSent) {
+        return {
+          body: `
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Passo 5 de 5 • Feito e Aprovado ✓</div>
+
+            <div class="rounded-2xl tint-success border p-4 space-y-1">
+              <div class="text-sm font-extrabold text-[var(--success)]">✓ Garantia de 90 dias salva!</div>
+              <p class="text-xs text-[var(--foreground)]">Serviço concluído às 15:34 • Garantia válida até <strong>25/03/2027</strong>.</p>
+            </div>
+
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--content)] p-4 space-y-4">
+              <div class="space-y-1.5 text-center">
+                <div class="text-sm font-bold">Como foi o atendimento do Carlos?</div>
+                <div class="flex justify-center gap-2">
+                  ${[1, 2, 3, 4, 5].map(n => `
+                    <button onclick="st.rating=${n}; render();" class="w-10 h-10 rounded-xl border text-lg font-bold cursor-pointer ${n <= st.rating ? 'tint-warning text-[var(--warning)]' : 'bg-[var(--card)] border-[var(--border)] text-[var(--muted-foreground)]'}">★</button>
+                  `).join('')}
+                </div>
+              </div>
+
+              <div class="space-y-2 text-xs">
+                <div class="font-semibold">O preço foi exatamente os R$ 340 combinados?</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="st.priceOk=true; render();" class="py-2 rounded-xl border font-semibold cursor-pointer ${st.priceOk ? 'tint-success text-[var(--success)]' : 'bg-[var(--card)] border-[var(--border)]'}">✓ Sim, exato</button>
+                  <button onclick="st.priceOk=false; render();" class="py-2 rounded-xl border font-semibold cursor-pointer ${!st.priceOk ? 'tint-warning text-[var(--warning)]' : 'bg-[var(--card)] border-[var(--border)]'}">Teve diferença</button>
+                </div>
+              </div>
+
+              <div class="space-y-2 text-xs">
+                <div class="font-semibold">Você indicaria o Carlos para uma amiga?</div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button onclick="st.hireAgain=true; render();" class="py-2 rounded-xl border font-semibold cursor-pointer ${st.hireAgain ? 'tint-success text-[var(--success)]' : 'bg-[var(--card)] border-[var(--border)]'}">✓ Com certeza</button>
+                  <button onclick="st.hireAgain=false; render();" class="py-2 rounded-xl border font-semibold cursor-pointer ${!st.hireAgain ? 'tint-error text-[var(--error)]' : 'bg-[var(--card)] border-[var(--border)]'}">Não</button>
+                </div>
+              </div>
+            </div>
+          `,
+          footer: `
+            <button onclick="submitReview()" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer hover:opacity-95">
+              Enviar avaliação (10 segundos) ✓
+            </button>
+          `
+        };
+      }
+
+      return {
+        body: `
+          <div class="py-4 text-center space-y-3">
+            <div class="w-14 h-14 mx-auto rounded-full tint-success border-2 flex items-center justify-center text-2xl font-bold text-[var(--success)]">✓</div>
+            <h1 class="text-xl font-extrabold">Obrigado! Selo atualizado</h1>
+            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed px-2">
+              Sua avaliação verificada entrou no perfil do Carlos (agora com <strong>35 serviços aprovados</strong>) e ajuda outros moradores do bairro a contratar sem medo.
+            </p>
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--content)] p-3.5 text-xs text-left space-y-1">
+              <div class="font-bold">Resumo do que ficou protegido:</div>
+              <div>✓ Foto e identidade conferidas na portaria</div>
+              <div>✓ Irmã avisada na entrada e na saída</div>
+              <div>✓ Garantia de 90 dias registrada no seu WhatsApp</div>
+            </div>
+          </div>
+        `,
+        footer: `
+          <button onclick="goClient(1)" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer">
+            Ver Selo do Carlos atualizado (35 serviços)
+          </button>
+          <button onclick="setMode('provider')" class="w-full py-2 text-xs font-semibold text-[var(--link)] cursor-pointer">
+            Ver agora como o Prestador usa no celular →
+          </button>
+        `
+      };
+    }
+
+    // ---- Render Provider Screens (3 Big-Thumb Screens) ----
+    function renderProviderBody() {
+      if (st.providerStep === 1) {
+        return {
+          body: `
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Prestador • Tela 1 de 3 • Seu Selo & Orçamento</div>
+
+            <div class="rounded-2xl tint-success border p-4 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--success)] text-[var(--primary-foreground)]">Seu Selo Ativo ✓</span>
+                <span class="text-xs font-bold">4,9 ★ • 34 serviços</span>
+              </div>
+              <p class="text-xs text-[var(--foreground)] leading-relaxed">
+                Mande seu selo junto com cada orçamento no WhatsApp para fechar sem precisar baixar seu preço.
+              </p>
+            </div>
+
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--content)] p-4 space-y-3 text-xs">
+              <div class="text-sm font-bold">Orçamento rápido (20 segundos)</div>
+              <div class="space-y-2">
+                <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex justify-between">
+                  <span class="text-[var(--muted-foreground)]">Cliente</span>
+                  <strong>Mariana Costa (Pinheiros)</strong>
+                </div>
+                <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex justify-between">
+                  <span class="text-[var(--muted-foreground)]">Serviço</span>
+                  <strong>Limpeza + gás Split 12k</strong>
+                </div>
+                <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex justify-between">
+                  <span class="text-[var(--muted-foreground)]">Valor & Garantia</span>
+                  <strong class="text-[var(--primary)]">R$ 340 • 90 dias</strong>
+                </div>
+              </div>
+
+              <button onclick="proSendQuote()" class="w-full py-3 rounded-xl tint-success border text-xs font-bold text-[var(--success)] cursor-pointer">
+                ${st.proQuoteSent ? '✓ Orçamento enviado e aceito!' : '📤 Enviar orçamento + Selo no WhatsApp'}
+              </button>
+            </div>
+          `,
+          footer: `
+            <button onclick="goProvider(2)" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer">
+              Ir para o atendimento de hoje →
+            </button>
+          `
+        };
+      }
+
+      if (st.providerStep === 2) {
+        return {
+          body: `
+            <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Prestador • Tela 2 de 3 • Na Rua (3 toques)</div>
+
+            <div>
+              <h1 class="text-base font-extrabold">Hoje • 14h00 — Mariana Costa</h1>
+              <p class="text-xs text-[var(--muted-foreground)]">Cond. Vila Verde, Apto 82B • R$ 340 (sinal Pix pago ✓)</p>
+            </div>
+
+            <div class="space-y-3">
+              <!-- Big Button 1 -->
+              <button onclick="proAction('way')" class="w-full p-4 rounded-2xl border text-left flex items-center justify-between gap-3 cursor-pointer ${st.proOnWay ? 'tint-success' : 'bg-[var(--content)] border-[var(--border)]'}">
+                <div class="space-y-0.5">
+                  <div class="text-sm font-bold ${st.proOnWay ? 'text-[var(--success)]' : ''}">1. Estou a caminho</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Avisa a cliente e libera seu cartão na portaria.</div>
+                </div>
+                <span class="text-lg font-bold">${st.proOnWay ? '✓' : '🚗'}</span>
+              </button>
+
+              <!-- Big Button 2 -->
+              <button onclick="proAction('arrive')" class="w-full p-4 rounded-2xl border text-left flex items-center justify-between gap-3 cursor-pointer ${st.proArrivalOk ? 'tint-success' : 'bg-[var(--content)] border-[var(--border)]'}">
+                <div class="space-y-0.5">
+                  <div class="text-sm font-bold ${st.proArrivalOk ? 'text-[var(--success)]' : ''}">2. Cheguei na porta (PIN 4821)</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Comprova sua pontualidade automática no selo.</div>
+                </div>
+                <span class="text-lg font-bold">${st.proArrivalOk ? '✓' : '🔑'}</span>
+              </button>
+
+              <!-- Big Button 3 -->
+              <button onclick="proAction('finish')" class="w-full p-4 rounded-2xl border text-left flex items-center justify-between gap-3 cursor-pointer ${st.proFinishOk ? 'tint-success' : 'bg-[var(--content)] border-[var(--border)]'}">
+                <div class="space-y-0.5">
+                  <div class="text-sm font-bold ${st.proFinishOk ? 'text-[var(--success)]' : ''}">3. Terminei (PIN 7359)</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Emite garantia e dispara pedido de avaliação real.</div>
+                </div>
+                <span class="text-lg font-bold">${st.proFinishOk ? '✓' : '✅'}</span>
+              </button>
+            </div>
+          `,
+          footer: `
+            <button onclick="goProvider(3)" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer">
+              Ver como o profissional é protegido →
+            </button>
+            <button onclick="goProvider(1)" class="w-full py-2 text-xs text-[var(--muted-foreground)] cursor-pointer">← Voltar</button>
+          `
+        };
+      }
+
+      // Provider Step 3: Protection & Pricing
+      return {
+        body: `
+          <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">Prestador • Tela 3 de 3 • Proteção & Plano</div>
+
+          <h1 class="text-lg font-extrabold">Feito para proteger quem trabalha sério</h1>
+
+          <div class="space-y-2.5 text-xs">
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-1">
+              <div class="font-bold text-[var(--success)]">🤝 5 dias no privado antes de qualquer reclamação</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">Deu algum problema? Você tem 5 dias para resolver no privado. Se resolver, <strong>nada negativo vai pro perfil</strong> e ainda soma em "100% resolvidas".</p>
+            </div>
+
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--content)] p-3.5 space-y-1">
+              <div class="font-bold text-[var(--primary)]">🛡️ Escudo contra chantagem por desconto</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">Cliente ameaçou dar nota 1 para pedir desconto? Envie o print que a avaliação é congelada e anulada.</p>
+            </div>
+
+            <div class="rounded-2xl border tint-primary p-3.5 space-y-1">
+              <div class="font-bold">💰 Sem moedas e sem comissão sobre seu serviço</div>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">Comece grátis no piloto (30 dias). Depois, plano fundador de <strong>R$ 29/mês</strong> — e 100% do valor do serviço é seu.</p>
+            </div>
+          </div>
+        `,
+        footer: `
+          <button onclick="setMode('client'); goClient(1);" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-bold cursor-pointer">
+            Voltar para a Visão do Cliente
+          </button>
+          <button onclick="goProvider(2)" class="w-full py-2 text-xs text-[var(--muted-foreground)] cursor-pointer">← Voltar ao atendimento</button>
+        `
+      };
+    }
+
+    function renderBody() {
+      const content = st.mode === 'client' ? renderClientBody() : renderProviderBody();
+      const bodyEl = document.getElementById('screen-body');
+      const footerEl = document.getElementById('screen-footer');
+      bodyEl.innerHTML = content.body;
+      footerEl.innerHTML = content.footer;
+    }
+
+    function render() {
+      renderHeader();
+      renderToast();
+      renderBody();
+    }
+
+    render();
+  </script>
+</body>
+</html>
